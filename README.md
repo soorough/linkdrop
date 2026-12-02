@@ -10,7 +10,7 @@ on any track and leave it there.
 
 <p align="center"><img src="docs/screenshot.png" width="440" alt="LinkDrop"></p>
 
-<p align="center"><a href="docs/linkdrop-demo.mp4">Watch the 30-second demo</a></p>
+<p align="center"><b><a href="https://soorough.github.io/linkdrop/">Website &amp; install guide</a></b> · <a href="docs/linkdrop-demo.mp4">Watch the demo</a></p>
 
 > **Only grab audio you have the rights to use.** That means your own uploads, content
 > under a licence that allows it (e.g. Creative Commons or public domain), or material
