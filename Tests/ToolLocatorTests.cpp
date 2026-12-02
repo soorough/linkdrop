@@ -11,7 +11,7 @@ public:
     static juce::File makeTool (const juce::File& dir, const juce::String& name, bool executable)
     {
         dir.createDirectory();
-        auto f = dir.getChildFile (name);
+        auto f = dir.getChildFile (executableName (name));
         f.replaceWithText ("#!/bin/sh\nexit 0\n", false, false, "\n");
         f.setExecutePermission (executable);
         return f;
@@ -25,6 +25,20 @@ public:
         const auto b = root.getChildFile ("b");
         const auto custom = root.getChildFile ("custom dir");
 
+       #if JUCE_WINDOWS
+        beginTest ("search directories: PATH order (;-separated), case-insensitive duplicates, no relative entries");
+        {
+            const auto dirs = toolSearchDirectories ("C:\\Windows\\system32;;relative\\bin;C:\\Tools;c:\\tools");
+            expectEquals (dirs[0], juce::String ("C:\\Windows\\system32"));
+            expectEquals (dirs[1], juce::String ("C:\\Tools"));
+            expect (! dirs.contains ("relative\\bin"));
+            expect (! dirs.contains ("c:\\tools"));
+        }
+
+        beginTest ("tools are looked up as .exe");
+        expectEquals (executableName ("yt-dlp"), juce::String ("yt-dlp.exe"));
+        expectEquals (executableName ("ffmpeg.exe"), juce::String ("ffmpeg.exe"));
+       #else
         beginTest ("search directories: PATH order, then Homebrew, no duplicates or relative entries");
         {
             const auto dirs = toolSearchDirectories ("/usr/bin:/bin::relative/bin:/opt/homebrew/bin:/usr/bin");
@@ -35,6 +49,7 @@ public:
             expect (minimal.contains ("/opt/homebrew/bin"));
             expect (minimal.contains ("/usr/local/bin"));
         }
+       #endif
 
         beginTest ("finds the first executable match in order");
         {
@@ -42,11 +57,12 @@ public:
             const auto inB = makeTool (b, "yt-dlp", true);
 
             expectEquals (findTool ("yt-dlp", {}, { a.getFullPathName(), b.getFullPathName() }).getFullPathName(),
-                          a.getChildFile ("yt-dlp").getFullPathName());
+                          a.getChildFile (executableName ("yt-dlp")).getFullPathName());
             expectEquals (findTool ("yt-dlp", {}, { root.getChildFile ("missing").getFullPathName(), b.getFullPathName() }).getFullPathName(),
                           inB.getFullPathName());
         }
 
+       #if ! JUCE_WINDOWS // Windows has no execute bit
         beginTest ("skips files that are not executable");
         {
             makeTool (a, "ffmpeg", false);
@@ -57,6 +73,7 @@ public:
             expect (isExecutableFile (good));
             expect (! isExecutableFile (a)); // a directory
         }
+       #endif
 
         beginTest ("returns an invalid file when nothing is found");
         {
@@ -74,14 +91,16 @@ public:
 
         beginTest ("a broken or relative override falls back to searching");
         {
-            const auto fallback = a.getChildFile ("yt-dlp");
+            const auto fallback = a.getChildFile (executableName ("yt-dlp"));
             expectEquals (findTool ("yt-dlp", root.getChildFile ("nope").getFullPathName(), { a.getFullPathName() }).getFullPathName(),
                           fallback.getFullPathName());
             expectEquals (findTool ("yt-dlp", "yt-dlp", { a.getFullPathName() }).getFullPathName(),
                           fallback.getFullPathName());
+           #if ! JUCE_WINDOWS
             const auto notExec = makeTool (custom, "ffmpeg", false);
             expectEquals (findTool ("ffmpeg", notExec.getFullPathName(), { b.getFullPathName() }).getFullPathName(),
                           b.getChildFile ("ffmpeg").getFullPathName());
+           #endif
         }
 
         root.deleteRecursively();

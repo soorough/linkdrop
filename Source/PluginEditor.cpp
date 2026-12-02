@@ -685,8 +685,13 @@ public:
                   [this] { return editor.getProcessor().getGlobalSettings().getFfmpegOverride(); },
                   [this] (const juce::String& p) { editor.getProcessor().getGlobalSettings().setFfmpegOverride (p); });
 
-        updateNote.setText ("Runs \"yt-dlp -U\". Homebrew installs update with \"brew upgrade yt-dlp\".",
-                            juce::dontSendNotification);
+        updateNote.setText (
+           #if JUCE_WINDOWS
+            "Runs \"yt-dlp -U\". winget installs update with \"winget upgrade yt-dlp.yt-dlp\".",
+           #else
+            "Runs \"yt-dlp -U\". Homebrew installs update with \"brew upgrade yt-dlp\".",
+           #endif
+            juce::dontSendNotification);
         updateNote.setColour (juce::Label::textColourId, LF::textDim);
         updateNote.setFont (juce::FontOptions (11.0f));
         updateNote.setBorderSize ({});
@@ -826,7 +831,12 @@ private:
 
         row.browseButton.onClick = [this, &row, name]
         {
-            chooser = std::make_unique<juce::FileChooser> ("Locate " + name, juce::File ("/opt/homebrew/bin"));
+            auto startDir = juce::File::getSpecialLocation (juce::File::userHomeDirectory);
+
+            for (const auto& d : wellKnownToolDirectories())
+                if (juce::File (d).isDirectory()) { startDir = juce::File (d); break; }
+
+            chooser = std::make_unique<juce::FileChooser> ("Locate " + name, startDir);
             chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                                   [this, &row] (const juce::FileChooser& fc)
                                   {

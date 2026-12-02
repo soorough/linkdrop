@@ -13,6 +13,43 @@ juce::StringArray homebrewBinDirectories()
     return { "/opt/homebrew/bin", "/usr/local/bin" };
 }
 
+juce::StringArray wellKnownToolDirectories()
+{
+   #if JUCE_WINDOWS
+    juce::StringArray dirs;
+    const auto env = [] (const char* name) { return juce::SystemStats::getEnvironmentVariable (name, {}); };
+
+    if (const auto local = env ("LOCALAPPDATA"); local.isNotEmpty())
+        dirs.add (juce::File (local).getChildFile ("Microsoft\\WinGet\\Links").getFullPathName());
+
+    if (const auto scoop = env ("SCOOP"); scoop.isNotEmpty())
+        dirs.add (juce::File (scoop).getChildFile ("shims").getFullPathName());
+
+    if (const auto home = env ("USERPROFILE"); home.isNotEmpty())
+        dirs.add (juce::File (home).getChildFile ("scoop\\shims").getFullPathName());
+
+    if (const auto choco = env ("ChocolateyInstall"); choco.isNotEmpty())
+        dirs.add (juce::File (choco).getChildFile ("bin").getFullPathName());
+
+    if (const auto data = env ("ProgramData"); data.isNotEmpty())
+        dirs.add (juce::File (data).getChildFile ("chocolatey\\bin").getFullPathName());
+
+    dirs.removeDuplicates (true);
+    return dirs;
+   #else
+    return homebrewBinDirectories();
+   #endif
+}
+
+juce::String executableName (const juce::String& tool)
+{
+   #if JUCE_WINDOWS
+    return tool.endsWithIgnoreCase (".exe") ? tool : tool + ".exe";
+   #else
+    return tool;
+   #endif
+}
+
 juce::StringArray toolSearchDirectories (const juce::String& pathEnvironment)
 {
    #if JUCE_WINDOWS
@@ -23,10 +60,14 @@ juce::StringArray toolSearchDirectories (const juce::String& pathEnvironment)
 
     juce::StringArray dirs;
     dirs.addTokens (pathEnvironment, separator, {});
-    dirs.addArray (homebrewBinDirectories());
+    dirs.addArray (wellKnownToolDirectories());
     dirs.trim();
     dirs.removeEmptyStrings();
+   #if JUCE_WINDOWS
+    dirs.removeDuplicates (true);
+   #else
     dirs.removeDuplicates (false);
+   #endif
 
     // Relative PATH entries depend on the host's working directory; never trust them.
     juce::StringArray absolute;
@@ -55,6 +96,7 @@ juce::File findTool (const juce::String& name,
                      const juce::StringArray& searchDirectories)
 {
     const auto overridePath = userOverride.trim();
+    const auto fileName = executableName (name);
 
     if (overridePath.isNotEmpty() && juce::File::isAbsolutePath (overridePath))
     {
@@ -64,13 +106,13 @@ juce::File findTool (const juce::String& name,
             return f;
 
         // A folder is fine too: look for the tool inside it.
-        if (f.isDirectory() && isExecutableFile (f.getChildFile (name)))
-            return f.getChildFile (name);
+        if (f.isDirectory() && isExecutableFile (f.getChildFile (fileName)))
+            return f.getChildFile (fileName);
     }
 
     for (const auto& dir : searchDirectories)
     {
-        const auto candidate = juce::File (dir).getChildFile (name);
+        const auto candidate = juce::File (dir).getChildFile (fileName);
 
         if (isExecutableFile (candidate))
             return candidate;

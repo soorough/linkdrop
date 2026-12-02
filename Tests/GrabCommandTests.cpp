@@ -1,6 +1,7 @@
 // LinkDrop - AGPL-3.0 (see LICENSE)
 #include "Core/GrabCommand.h"
 #include "Core/UrlValidator.h"
+#include "TestPaths.h"
 
 using namespace linkdrop;
 
@@ -11,21 +12,21 @@ public:
 
     void runTest() override
     {
-        const juce::File ytDlp ("/opt/homebrew/bin/yt-dlp");
-        const juce::File ffmpeg ("/opt/homebrew/bin/ffmpeg");
-        const juce::File dest ("/Users/me/Music/LinkDrop");
+        const auto ytDlp = testFile ("/opt/homebrew/bin/yt-dlp");
+        const auto ffmpeg = testFile ("/opt/homebrew/bin/ffmpeg");
+        const auto dest = testFile ("/Users/me/Music/LinkDrop");
 
         beginTest ("grab arguments match the spec, as separate argv entries");
         {
             const auto args = buildGrabArguments ({ ytDlp, ffmpeg, dest, "https://example.com/watch?v=1" });
 
             const juce::StringArray expected {
-                "/opt/homebrew/bin/yt-dlp",
+                testPath ("/opt/homebrew/bin/yt-dlp"),
                 "-x",
                 "--audio-format", "wav",
                 "--audio-quality", "0",
-                "-o", "/Users/me/Music/LinkDrop/%(title)s.%(ext)s",
-                "--ffmpeg-location", "/opt/homebrew/bin/ffmpeg",
+                "-o", testPath ("/Users/me/Music/LinkDrop/%(title)s.%(ext)s"),
+                "--ffmpeg-location", testPath ("/opt/homebrew/bin/ffmpeg"),
                 "--no-playlist",
                 "--newline",
                 "--progress",
@@ -58,27 +59,27 @@ public:
             const juce::String url ("https://example.com/a;b|c&d$(whoami)`id`'q'\"q\"");
             expect (validateUrl (url).ok);
 
-            const juce::File spacedDest ("/Users/me/My Music/Link Drop; $(x)");
-            const auto args = buildGrabArguments ({ juce::File ("/Applications/My Tools/yt-dlp"), ffmpeg, spacedDest, url });
+            const auto spacedDest = testFile ("/Users/me/My Music/Link Drop; $(x)");
+            const auto args = buildGrabArguments ({ testFile ("/Applications/My Tools/yt-dlp"), ffmpeg, spacedDest, url });
 
-            expectEquals (args[0], juce::String ("/Applications/My Tools/yt-dlp"));
+            expectEquals (args[0], testPath ("/Applications/My Tools/yt-dlp"));
             expectEquals (args[args.size() - 1], url);
-            expect (args.contains ("/Users/me/My Music/Link Drop; $(x)/%(title)s.%(ext)s"));
+            expect (args.contains (testPath ("/Users/me/My Music/Link Drop; $(x)/%(title)s.%(ext)s")));
             expectEquals (args.size(), 19);
         }
 
         beginTest ("output template uses the chosen destination");
         {
-            const auto args = buildGrabArguments ({ ytDlp, ffmpeg, juce::File ("/Volumes/Samples/Grabs"), "https://example.com" });
+            const auto args = buildGrabArguments ({ ytDlp, ffmpeg, testFile ("/Volumes/Samples/Grabs"), "https://example.com" });
             const auto o = args.indexOf ("-o");
             expect (o > 0);
-            expectEquals (args[o + 1], juce::String ("/Volumes/Samples/Grabs/%(title)s.%(ext)s"));
+            expectEquals (args[o + 1], testPath ("/Volumes/Samples/Grabs/%(title)s.%(ext)s"));
         }
 
         beginTest ("update and version arguments");
         {
-            expect (buildUpdateArguments (ytDlp) == juce::StringArray { "/opt/homebrew/bin/yt-dlp", "-U" });
-            expect (buildVersionArguments (ytDlp) == juce::StringArray { "/opt/homebrew/bin/yt-dlp", "--version" });
+            expect (buildUpdateArguments (ytDlp) == juce::StringArray { testPath ("/opt/homebrew/bin/yt-dlp"), "-U" });
+            expect (buildVersionArguments (ytDlp) == juce::StringArray { testPath ("/opt/homebrew/bin/yt-dlp"), "--version" });
         }
     }
 };

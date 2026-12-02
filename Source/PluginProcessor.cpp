@@ -131,22 +131,43 @@ namespace
             if (f != juce::File())
                 dirs.add (f.getParentDirectory().getFullPathName());
 
-        dirs.addArray (linkdrop::homebrewBinDirectories());
+        dirs.addArray (linkdrop::wellKnownToolDirectories());
         dirs.removeDuplicates (false);
         return dirs;
     }
 
-    bool isHomebrewInstall (const juce::File& ytDlp)
+    /** yt-dlp installed by a package manager can't update itself with -U. */
+    juce::String packageManagerUpdateHint (const juce::File& ytDlp)
     {
-        const auto real = ytDlp.isSymbolicLink() ? ytDlp.getLinkedTarget() : ytDlp;
-        return real.getFullPathName().contains ("/Cellar/")
-            || ytDlp.getFullPathName().startsWith ("/opt/homebrew/");
+        const auto real = (ytDlp.isSymbolicLink() ? ytDlp.getLinkedTarget() : ytDlp).getFullPathName();
+        const auto path = ytDlp.getFullPathName();
+
+       #if JUCE_WINDOWS
+        if (path.containsIgnoreCase ("\\WinGet\\") || real.containsIgnoreCase ("\\WinGet\\"))
+            return "This yt-dlp came from winget: run \"winget upgrade yt-dlp.yt-dlp\" instead.";
+
+        if (path.containsIgnoreCase ("\\scoop\\"))
+            return "This yt-dlp came from Scoop: run \"scoop update yt-dlp\" instead.";
+
+        if (path.containsIgnoreCase ("\\chocolatey\\"))
+            return "This yt-dlp came from Chocolatey: run \"choco upgrade yt-dlp\" instead.";
+       #else
+        if (real.contains ("/Cellar/") || path.startsWith ("/opt/homebrew/"))
+            return "This yt-dlp came from Homebrew: run \"brew upgrade yt-dlp\" in Terminal instead.";
+       #endif
+
+        return {};
     }
 
     juce::String missingToolMessage (const juce::String& name)
     {
-        return name + " wasn't found. Install it with Homebrew (brew install " + name
-             + ") or set its location in Settings.";
+       #if JUCE_WINDOWS
+        const juce::String install = "winget install " + juce::String (name == "yt-dlp" ? "yt-dlp.yt-dlp" : "Gyan.FFmpeg");
+       #else
+        const juce::String install = "brew install " + name;
+       #endif
+
+        return name + " wasn't found. Install it (" + install + ") or set its location in Settings.";
     }
 }
 
@@ -199,8 +220,7 @@ juce::String LinkDropProcessor::startUpdate()
     job.argv = linkdrop::buildUpdateArguments (tools.ytDlp);
     job.extraPath = childPathFor (tools);
 
-    if (isHomebrewInstall (tools.ytDlp))
-        job.failHint = "This yt-dlp came from Homebrew: run \"brew upgrade yt-dlp\" in Terminal instead.";
+    job.failHint = packageManagerUpdateHint (tools.ytDlp);
 
     if (! grabber.start (std::move (job)))
         return "Wait for the current grab to finish first.";

@@ -1,5 +1,6 @@
 // LinkDrop - AGPL-3.0 (see LICENSE)
 #include "Core/LinkDropState.h"
+#include "TestPaths.h"
 
 using namespace linkdrop;
 
@@ -20,10 +21,10 @@ public:
         beginTest ("round trip through XML");
         {
             LinkDropState s;
-            s.destination = juce::File ("/Volumes/Samples/Grabs & Things");
+            s.destination = testFile ("/Volumes/Samples/Grabs & Things");
             s.lastUrl = "https://example.com/?a=1&b=\"2\"";
-            s.addRecord ({ "https://example.com/1", juce::File ("/tmp/one.wav"), juce::Time (1000) });
-            s.addRecord ({ "https://example.com/2", juce::File ("/tmp/two <2>.wav"), juce::Time (2000) });
+            s.addRecord ({ "https://example.com/1", testFile ("/tmp/one.wav"), juce::Time (1000) });
+            s.addRecord ({ "https://example.com/2", testFile ("/tmp/two <2>.wav"), juce::Time (2000) });
 
             const auto xml = s.toXml();
             const auto text = xml->toString();
@@ -41,18 +42,18 @@ public:
         {
             LinkDropState s;
             for (int i = 0; i < LinkDropState::maxRecent + 10; ++i)
-                s.addRecord ({ "https://example.com/" + juce::String (i), juce::File ("/tmp/" + juce::String (i) + ".wav"), juce::Time (i) });
+                s.addRecord ({ "https://example.com/" + juce::String (i), testFile ("/tmp/" + juce::String (i) + ".wav"), juce::Time (i) });
 
             expectEquals ((int) s.recent.size(), LinkDropState::maxRecent);
             expectEquals (s.recent.front().url, juce::String ("https://example.com/34"));
 
-            s.addRecord ({ "https://example.com/again", juce::File ("/tmp/20.wav"), juce::Time (99) });
+            s.addRecord ({ "https://example.com/again", testFile ("/tmp/20.wav"), juce::Time (99) });
             expectEquals ((int) s.recent.size(), LinkDropState::maxRecent);
             expectEquals (s.recent.front().url, juce::String ("https://example.com/again"));
 
             int count = 0;
             for (const auto& r : s.recent)
-                count += r.file == juce::File ("/tmp/20.wav") ? 1 : 0;
+                count += r.file == testFile ("/tmp/20.wav") ? 1 : 0;
             expectEquals (count, 1);
         }
 

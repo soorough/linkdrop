@@ -10,7 +10,14 @@ namespace linkdrop
     the Dock usually don't have these on PATH, so they are always searched. */
 juce::StringArray homebrewBinDirectories();
 
-/** PATH entries followed by the Homebrew directories, without duplicates. */
+/** Folders package managers install tools into, searched after PATH.
+    macOS: Homebrew. Windows: winget, Scoop and Chocolatey. */
+juce::StringArray wellKnownToolDirectories();
+
+/** The file name of a tool on this platform: "yt-dlp" on macOS, "yt-dlp.exe" on Windows. */
+juce::String executableName (const juce::String& tool);
+
+/** PATH entries followed by wellKnownToolDirectories(), without duplicates. */
 juce::StringArray toolSearchDirectories (const juce::String& pathEnvironment);
 
 /** True if the file exists and the current user can execute it. */
@@ -23,7 +30,7 @@ juce::File findTool (const juce::String& name,
                      const juce::String& userOverride,
                      const juce::StringArray& searchDirectories);
 
-/** Convenience: searches the current process PATH plus Homebrew. */
+/** Convenience: searches the current process PATH plus the well-known folders. */
 juce::File findTool (const juce::String& name, const juce::String& userOverride);
 
 } // namespace linkdrop
