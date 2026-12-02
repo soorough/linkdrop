@@ -1,4 +1,4 @@
-name: macOS build
+name: Build
 
 on:
   push:
@@ -75,7 +75,7 @@ jobs:
           cd build/LinkDrop_artefacts/Release
           ditto -c -k --keepParent AU/LinkDrop.component "$GITHUB_WORKSPACE/dist/LinkDrop-AU-macOS-universal.zip"
           ditto -c -k --keepParent VST3/LinkDrop.vst3 "$GITHUB_WORKSPACE/dist/LinkDrop-VST3-macOS-universal.zip"
-          ditto -c -k --keepParent Standalone/LinkDrop.app "$GITHUB_WORKSPACE/dist/LinkDrop-Standalone-macOS-universal.zip"
+          ditto -c -k --keepParent Standalone/LinkDrop.app "$GITHUB_WORKSPACE/dist/LinkDrop-App-macOS-universal.zip"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -87,5 +87,47 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+          # Both jobs may get here at once; whichever is second just uploads.
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes || true
+          gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+
+  windows-x64:
+    runs-on: windows-2022
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DLINKDROP_COPY_PLUGINS=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Unit tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $out = "build/LinkDrop_artefacts/Release"
+          Compress-Archive -Path "$out/VST3/LinkDrop.vst3" -DestinationPath dist/LinkDrop-VST3-Windows-x64.zip
+          Compress-Archive -Path "$out/Standalone/LinkDrop.exe" -DestinationPath dist/LinkDrop-App-Windows-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LinkDrop-Windows-x64
+          path: dist/*.zip
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Both jobs may get here at once; whichever is second just uploads.
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes || true
           gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
