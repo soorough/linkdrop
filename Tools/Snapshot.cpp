@@ -6,20 +6,6 @@
 
 namespace
 {
-    juce::TextButton* findButton (juce::Component& root, const juce::String& text)
-    {
-        for (auto* c : root.getChildren())
-        {
-            if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getButtonText() == text)
-                return b;
-
-            if (auto* found = findButton (*c, text))
-                return found;
-        }
-
-        return nullptr;
-    }
-
     void save (juce::Component& c, const juce::File& file)
     {
         const auto image = c.createComponentSnapshot (c.getLocalBounds(), true, 2.0f);
@@ -72,11 +58,8 @@ int main (int argc, char** argv)
         editor->showMessage ("Saved Field Recording - Rain on Tin Roof.wav", false);
         save (*editor, outDir.getChildFile ("screenshot.png"));
 
-        if (auto* settings = findButton (*editor, "Settings"))
-        {
-            settings->onClick();
-            save (*editor, outDir.getChildFile ("settings.png"));
-        }
+        editor->showSettings (true);
+        save (*editor, outDir.getChildFile ("settings.png"));
     }
 
     samples.deleteRecursively();

@@ -8,6 +8,8 @@ namespace
 {
     constexpr const char* ytDlpKey = "ytDlpPath";
     constexpr const char* ffmpegKey = "ffmpegPath";
+    constexpr const char* onTopKey = "appAlwaysOnTop";
+    constexpr const char* windowKey = "appWindowState";
 }
 
 GlobalSettings::GlobalSettings()
@@ -36,6 +38,21 @@ void GlobalSettings::setYtDlpOverride (const juce::String& path)
 void GlobalSettings::setFfmpegOverride (const juce::String& path)
 {
     props->setValue (ffmpegKey, path.trim());
+    props->saveIfNeeded();
+}
+
+bool GlobalSettings::getAppAlwaysOnTop() const          { return props->getBoolValue (onTopKey, false); }
+juce::String GlobalSettings::getAppWindowState() const  { return props->getValue (windowKey); }
+
+void GlobalSettings::setAppAlwaysOnTop (bool onTop)
+{
+    props->setValue (onTopKey, onTop);
+    props->saveIfNeeded();
+}
+
+void GlobalSettings::setAppWindowState (const juce::String& state)
+{
+    props->setValue (windowKey, state);
     props->saveIfNeeded();
 }
 

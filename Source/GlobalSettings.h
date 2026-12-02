@@ -21,6 +21,12 @@ public:
     void setYtDlpOverride (const juce::String& path);
     void setFfmpegOverride (const juce::String& path);
 
+    // LinkDrop app (single-window version) only.
+    bool getAppAlwaysOnTop() const;
+    void setAppAlwaysOnTop (bool);
+    juce::String getAppWindowState() const;
+    void setAppWindowState (const juce::String&);
+
 private:
     std::unique_ptr<juce::PropertiesFile> props;
 };
