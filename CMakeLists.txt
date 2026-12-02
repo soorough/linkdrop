@@ -162,3 +162,21 @@ if(LINKDROP_BUILD_TOOLS)
     target_compile_definitions(LinkDropSnapshot PRIVATE ${LINKDROP_COMMON_DEFS} JucePlugin_Name="LinkDrop")
     target_link_libraries(LinkDropSnapshot PRIVATE juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)
 endif()
+
+if(LINKDROP_BUILD_TOOLS)
+    # Renders the launch video from the real editor (see Tools/DemoVideo.cpp).
+    juce_add_console_app(LinkDropDemoVideo PRODUCT_NAME "LinkDropDemoVideo")
+
+    target_sources(LinkDropDemoVideo
+        PRIVATE
+            ${LINKDROP_CORE_SOURCES}
+            Source/GlobalSettings.cpp
+            Source/Grabber.cpp
+            Source/PluginProcessor.cpp
+            Source/PluginEditor.cpp
+            Tools/DemoVideo.cpp)
+
+    target_include_directories(LinkDropDemoVideo PRIVATE Source)
+    target_compile_definitions(LinkDropDemoVideo PRIVATE ${LINKDROP_COMMON_DEFS} JucePlugin_Name="LinkDrop")
+    target_link_libraries(LinkDropDemoVideo PRIVATE juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)
+endif()
