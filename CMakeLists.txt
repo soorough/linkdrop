@@ -13,6 +13,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(LINKDROP_COPY_PLUGINS "Copy the built AU/VST3 into ~/Library/Audio/Plug-Ins" ON)
 option(LINKDROP_BUILD_TESTS "Build the unit tests" ON)
 option(LINKDROP_BUILD_TOOLS "Build dev tools (README screenshot renderer)" OFF)
+option(LINKDROP_SMALL_BINARIES "Optimise the plug-ins for size and strip unused code" ON)
 
 if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/JUCE/CMakeLists.txt")
     message(FATAL_ERROR "JUCE submodule missing. Run: git submodule update --init --recursive")
@@ -36,6 +37,35 @@ set(LINKDROP_COMMON_DEFS
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_STRICT_REFCOUNTEDPOINTER=1)
+
+# Optimisation and link flags for the plug-in. LinkDrop does no DSP (audio is a
+# passthrough), so a small download beats a few percent of UI speed.
+add_library(linkdrop_build_flags INTERFACE)
+
+if(MSVC)
+    target_compile_options(linkdrop_build_flags INTERFACE
+        /EHsc /MP
+        $<$<CONFIG:Debug>:/Od /Zi>
+        $<$<CONFIG:Release>:$<IF:$<BOOL:${LINKDROP_SMALL_BINARIES}>,/O1,/Ox>>)
+
+    if(LINKDROP_SMALL_BINARIES)
+        target_link_options(linkdrop_build_flags INTERFACE $<$<CONFIG:Release>:/OPT:REF /OPT:ICF>)
+    endif()
+else()
+    target_compile_options(linkdrop_build_flags INTERFACE
+        $<$<CONFIG:Debug>:-g -O0>
+        $<$<CONFIG:Release>:$<IF:$<BOOL:${LINKDROP_SMALL_BINARIES}>,-Os,-O3>>)
+
+    if(LINKDROP_SMALL_BINARIES)
+        if(APPLE)
+            # Drop unreferenced code and local symbols.
+            target_link_options(linkdrop_build_flags INTERFACE $<$<CONFIG:Release>:-Wl,-dead_strip -Wl,-x>)
+        else()
+            target_compile_options(linkdrop_build_flags INTERFACE $<$<CONFIG:Release>:-ffunction-sections -fdata-sections>)
+            target_link_options(linkdrop_build_flags INTERFACE $<$<CONFIG:Release>:-Wl,--gc-sections -s>)
+        endif()
+    endif()
+endif()
 
 #==============================================================================
 juce_add_plugin(LinkDrop
@@ -77,7 +107,7 @@ target_link_libraries(LinkDrop
     PRIVATE
         juce::juce_audio_utils
     PUBLIC
-        juce::juce_recommended_config_flags
+        linkdrop_build_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
 
