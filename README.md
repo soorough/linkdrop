@@ -2,12 +2,13 @@
 
 Paste a link, grab the audio as WAV, and drag it straight onto a track in your DAW.
 
-LinkDrop is a free, open-source audio plug-in (AU and VST3, macOS) that runs
-[yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org) for you in
-the background. As an effect it is a pure passthrough: audio goes through untouched with
-zero added latency, so you can drop it on any track and leave it there.
+LinkDrop is a free, open-source audio plug-in (AU and VST3) and a small app for macOS
+and Windows. It runs [yt-dlp](https://github.com/yt-dlp/yt-dlp) and
+[ffmpeg](https://ffmpeg.org) for you in the background. As an effect it is a pure
+passthrough: audio goes through untouched with zero added latency, so you can drop it
+on any track and leave it there.
 
-![LinkDrop](docs/screenshot.png)
+<p align="center"><img src="docs/screenshot.png" width="440" alt="LinkDrop"></p>
 
 > **Only grab audio you have the rights to use.** That means your own uploads, content
 > under a licence that allows it (e.g. Creative Commons or public domain), or material
@@ -19,54 +20,83 @@ zero added latency, so you can drop it on any track and leave it there.
 
 ## Features
 
-- URL box that also accepts a link dragged from a browser (or a `.webloc` / `.url` file)
-- **Grab audio** button with a progress bar, a status/error line and Cancel
-- Saves best-quality WAV to a folder you choose (default `~/Music/LinkDrop`)
-- **Recent grabs** list: drag any row out of the plug-in onto a track to import it;
-  **Reveal in Finder**, double-click, or right-click for more options
-- **Settings**: auto-detects yt-dlp and ffmpeg on `PATH`, `/opt/homebrew/bin` and
-  `/usr/local/bin`, or set their paths by hand; **Update yt-dlp** runs `yt-dlp -U`
+- Paste a link (the paste button works even in hosts that swallow Cmd/Ctrl+V), or drag
+  one in from your browser, or drop a `.webloc` / `.url` file
+- **GRAB** saves best-quality WAV to a folder you choose (default `~/Music/LinkDrop`);
+  the button turns into **STOP** while a job runs, with live progress
+- **Recent** list: drag any row out onto a track to import it. Each row shows the site,
+  file size and age; click the arrow to reveal it, or right-click for more
+- **Settings**: auto-detects yt-dlp and ffmpeg, or set their paths by hand;
+  **Update yt-dlp** runs `yt-dlp -U`
+- Compact, resizable window (440 x 320 by default)
 - The destination folder and the recent list are saved with your project
 
-## Requirements
+## Plug-in or app?
 
-- macOS 11 or later (Apple Silicon or Intel; builds are universal)
-- [Homebrew](https://brew.sh), or another way to install yt-dlp and ffmpeg
-- A host that loads AU or VST3 effects (tested targets: Logic Pro, Ableton Live, Reaper)
+| | Plug-in (AU / VST3) | LinkDrop app |
+| --- | --- | --- |
+| Lives in | An effect slot on any track | Its own window, next to your DAW |
+| Works with | Hosts that load AU or VST3 | **Any** DAW that accepts dragged files |
+| State saved in | Your project | `Application Support/LinkDrop` (`%APPDATA%\LinkDrop` on Windows) |
+| Extras | | Pin button keeps it on top of the DAW |
+
+The app has no audio engine and asks for no audio permissions. It's the easiest way to
+use LinkDrop with FL Studio, Ableton Live, Bitwig, Pro Tools or anything else: grab, then
+drag the row onto your arrangement.
 
 ## Install
 
 ### 1. Install yt-dlp and ffmpeg
+
+**macOS** (with [Homebrew](https://brew.sh)):
 
 ```sh
 brew install yt-dlp ffmpeg
 ```
 
 Homebrew's yt-dlp also installs `deno`, which yt-dlp needs for some sites (YouTube in
-particular). If you installed yt-dlp another way, see its
-[installation notes](https://github.com/yt-dlp/yt-dlp#installation) for its own
-dependencies.
+particular).
 
-### 2. Install the plug-in
+**Windows** (with winget, built into Windows 10 and 11):
 
-Download the zips from the latest [release](../../releases) (or the **Actions** tab), then:
+```powershell
+winget install yt-dlp.yt-dlp Gyan.FFmpeg
+```
+
+Scoop (`scoop install yt-dlp ffmpeg`) and Chocolatey (`choco install yt-dlp ffmpeg`) work
+too. LinkDrop looks on `PATH` and in the winget, Scoop and Chocolatey folders, so it
+finds them even when the DAW was started before you installed them. For other ways to
+install, see yt-dlp's [installation notes](https://github.com/yt-dlp/yt-dlp#installation).
+
+### 2. Install LinkDrop
+
+Download the zips from the latest [release](../../releases) (or the **Actions** tab).
+
+**macOS**
 
 ```sh
-# Audio Unit (Logic, GarageBand, Ableton, Reaper)
+# Plug-ins
 unzip LinkDrop-AU-macOS-universal.zip -d ~/Library/Audio/Plug-Ins/Components/
-
-# VST3 (Ableton, Reaper, most other hosts)
 mkdir -p ~/Library/Audio/Plug-Ins/VST3
 unzip LinkDrop-VST3-macOS-universal.zip -d ~/Library/Audio/Plug-Ins/VST3/
+
+# App
+unzip LinkDrop-App-macOS-universal.zip -d /Applications/
 ```
 
 The builds are ad-hoc signed, not notarised, so macOS quarantines them when downloaded
 from the internet. Clear the flag once:
 
 ```sh
-xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/LinkDrop.component
-xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/LinkDrop.vst3
+xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/LinkDrop.component \
+  ~/Library/Audio/Plug-Ins/VST3/LinkDrop.vst3 /Applications/LinkDrop.app
 ```
+
+**Windows**
+
+Unzip `LinkDrop-VST3-Windows-x64.zip` into `C:\Program Files\Common Files\VST3\`.
+Unzip `LinkDrop-App-Windows-x64.zip` anywhere and run `LinkDrop.exe`. The builds are
+unsigned, so SmartScreen may ask you to confirm the first time.
 
 Then restart your DAW (or rescan plug-ins).
 
@@ -74,56 +104,70 @@ Then restart your DAW (or rescan plug-ins).
 
 | Host | Where to find it |
 | --- | --- |
-| Logic Pro | Any track's **Audio FX** slot > **Audio Units** > **LinkDrop** > **LinkDrop**. If it doesn't appear, open **Logic Pro > Settings > Plug-in Manager** and click **Reset & Rescan Selection**. |
-| Ableton Live | **Browser > Plug-ins > Audio Units / VST3 > LinkDrop**, drop it on any track. Turn on **Use Audio Units v2** / **Use VST3 Plug-in System Folders** in **Settings > Plug-ins** if needed. |
+| Logic Pro | Any track's **Audio FX** slot > **Audio Units** > **LinkDrop**. If it's missing: **Logic Pro > Settings > Plug-in Manager**, select it and **Reset & Rescan Selection**. |
+| Ableton Live | **Browser > Plug-ins > Audio Units** or **VST3 > LinkDrop**, drop it on any track. If it's missing, turn on **Use Audio Units v2/v3** or **Use VST3 Plug-in System Folders** in **Settings > Plug-ins** and rescan. |
+| FL Studio | Mixer insert > empty slot > **Select > More plugins** > **Find installed plugins** (once) > **LinkDrop**. Drag rows onto the **Playlist** to make an audio clip, or onto the Channel rack. |
 | Reaper | **FX** on any track > search "LinkDrop" (AU or VST3). Use **Options > Preferences > Plug-ins > VST > Re-scan** if it's missing. |
+| Anything else | Use the LinkDrop app. |
 
 1. Paste a link (or drag one from your browser) into the box.
-2. Click **Grab audio** (or press Return). Progress shows below; **Cancel** stops it.
-3. When it finishes, the file appears at the top of **Recent grabs**.
-4. Drag the row onto your arrangement / tracks area. The original stays in your
-   LinkDrop folder; the host imports or copies it as usual.
+2. Click **GRAB** (or press Return). Progress shows below; **STOP** cancels.
+3. When it finishes, the file appears at the top of **Recent**.
+4. Drag the row onto your arrangement. In Logic and Ableton, dropping it below the last
+   track creates a new track. The original stays in your LinkDrop folder; the host
+   imports or copies it as usual.
 
-If yt-dlp or ffmpeg can't be found, the status line says so. Open **Settings** to see
-what was detected and to set paths manually. If grabs from a site start failing, the
-site has probably changed: click **Settings > Update yt-dlp**. A Homebrew install can't
-update itself, so run `brew upgrade yt-dlp` instead (LinkDrop tells you when this is
-the case).
+If yt-dlp or ffmpeg can't be found, the status line says so and tells you how to install
+it. Open **Settings** to see what was detected and to set paths manually. If grabs from a
+site start failing, the site has probably changed: click **Settings > Update yt-dlp**.
+yt-dlp installed by Homebrew, winget, Scoop or Chocolatey can't update itself, so
+LinkDrop tells you the right upgrade command instead.
 
-Tool paths are stored per computer in
-`~/Library/Application Support/LinkDrop/LinkDrop.settings`. The destination folder,
-recent grabs and the current URL are stored in each project.
+Tool paths are stored per computer in `LinkDrop.settings`
+(`~/Library/Application Support/LinkDrop/` on macOS, `%APPDATA%\LinkDrop\` on Windows).
+The destination folder, recent grabs and the current URL are stored in each project.
 
 ## Build from source
 
 ```sh
-git clone --recursive https://github.com/<you>/linkdrop.git
+git clone --recursive https://github.com/soorough/linkdrop.git
 cd linkdrop
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Requirements: Xcode or the Command Line Tools, CMake 3.22+, and Ninja (`brew install cmake ninja`;
-or drop `-G Ninja` to use Make, or use `-G Xcode`). JUCE is a git submodule pinned to 9.0.6;
-if you cloned without `--recursive`, run `git submodule update --init --recursive`.
+macOS needs Xcode or the Command Line Tools, CMake 3.22+ and Ninja
+(`brew install cmake ninja`; or drop `-G Ninja` to use Make, or use `-G Xcode`).
+Windows needs Visual Studio 2022 with the C++ workload:
 
-The build copies the AU and VST3 into `~/Library/Audio/Plug-Ins` automatically. Turn
-that off with `-DLINKDROP_COPY_PLUGINS=OFF`. For a universal binary add
-`-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"`. A standalone app is also built, which is
-handy for UI work.
+```powershell
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DLINKDROP_COPY_PLUGINS=OFF
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+JUCE is a git submodule pinned to 9.0.6; if you cloned without `--recursive`, run
+`git submodule update --init --recursive`.
+
+On macOS the build copies the AU and VST3 into `~/Library/Audio/Plug-Ins`; turn that off
+with `-DLINKDROP_COPY_PLUGINS=OFF`. For a universal binary add
+`-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"`. Release builds are optimised for size
+(about 3 MB per format on Apple Silicon); `-DLINKDROP_SMALL_BINARIES=OFF` uses `-O3`
+instead. The `Standalone` target is the LinkDrop app.
 
 ## Testing
 
 ```sh
 ctest --test-dir build --output-on-failure        # unit tests (no network)
-auval -strict -v aufx Ldrp Lnkd                   # Apple's AU validator
+auval -strict -v aufx Ldrp Lnkd                   # Apple's AU validator (macOS)
 ```
 
 The unit tests cover URL validation, yt-dlp command construction, tool lookup, output
 parsing, process spawning (arguments are passed verbatim, nothing goes through a
 shell), plug-in state, dropped-link parsing and the background grabber (run against a
-fake yt-dlp script, including cancel and teardown while busy).
+fake yt-dlp script, including cancel and teardown while busy). They run on macOS and
+Windows in CI.
 
 To also run one real grab with your installed tools, set `LINKDROP_INTEGRATION_URL` to a
 link you have the rights to, e.g. a public-domain file:
@@ -133,16 +177,19 @@ LINKDROP_INTEGRATION_URL="https://upload.wikimedia.org/wikipedia/commons/c/c8/Ex
   ./build/LinkDropTests_artefacts/Release/LinkDropTests
 ```
 
-Manual host checklist (Logic, Ableton, Reaper): the plug-in loads on mono and stereo
-tracks; audio passes unchanged with the plug-in active; the reported latency is 0;
-typing in the URL box works; a grab completes and shows progress; Cancel stops it; a
-recent row drags onto the track area and imports; Reveal in Finder works; destination
-and recents survive save and reopen; closing the plug-in window during a grab doesn't
-stop or crash it; removing the plug-in during a grab doesn't hang the host.
+To re-render the README screenshots, configure with `-DLINKDROP_BUILD_TOOLS=ON` and run
+`./build/LinkDropSnapshot_artefacts/Release/LinkDropSnapshot docs`.
 
-GitHub Actions (`.github/workflows/build.yml`) builds universal binaries on macOS, runs
-the unit tests, checks both architectures, runs `auval -strict`, and uploads zips.
-Pushing a `v*` tag attaches them to a GitHub release.
+Manual host checklist (Logic, Ableton, FL Studio, Reaper): the plug-in loads on mono and
+stereo tracks; audio passes unchanged; the reported latency is 0; typing and the paste
+button work in the URL box; a grab completes and shows progress; STOP cancels it; a
+recent row drags onto the arrangement and imports; reveal works; destination and
+recents survive save and reopen; closing the plug-in window during a grab doesn't stop
+or crash it; removing the plug-in during a grab doesn't hang the host.
+
+GitHub Actions (`.github/workflows/build.yml`) builds universal macOS binaries and
+Windows x64 binaries, runs the unit tests on both, checks both macOS architectures, runs
+`auval -strict` and uploads zips. Pushing a `v*` tag attaches them to a GitHub release.
 
 ## How it works
 
@@ -151,8 +198,9 @@ Pushing a `v*` tag attaches them to a GitHub release.
   allocations, locks or latency on the audio thread.
 - **Grabbing:** one job at a time on a background thread. The URL must be `https://`
   with a real host name (no IP addresses, credentials or whitespace) before anything
-  runs. yt-dlp is started with `posix_spawn` and an argument array, never a shell, and
-  the URL always comes last after `--` so it can't be read as an option:
+  runs. yt-dlp is started with an argument array, never a shell (`posix_spawn` on macOS,
+  `CreateProcess` on Windows), and the URL always comes last after `--` so it can't be
+  read as an option:
 
   ```
   yt-dlp -x --audio-format wav --audio-quality 0 -o '<dest>/%(title)s.%(ext)s'
@@ -160,26 +208,29 @@ Pushing a `v*` tag attaches them to a GitHub release.
          --progress-template '…' --print 'after_move:…' -- <url>
   ```
 
-  Hosts launched from the Dock have a minimal `PATH`, so the child process gets the
-  tool directories and Homebrew's `bin` added to its `PATH` (yt-dlp looks there for
-  `deno`). yt-dlp runs in its own process group, so Cancel also stops the `ffmpeg` it
+  Hosts launched from the Dock have a minimal `PATH`, so on macOS the child process gets
+  the tool directories and Homebrew's `bin` added to its `PATH` (yt-dlp looks there for
+  `deno`). yt-dlp runs in its own process group, so STOP also stops the `ffmpeg` it
   started.
+- **App:** the Standalone target replaces JUCE's default wrapper with a single window and
+  no audio device (`Source/App/LinkDropApp.cpp`).
 
-## Roadmap (phase 2)
+## Roadmap
 
 - BPM and key detection, written into the filename (e.g. `Title [92 BPM, A min].wav`)
 - Output format choice (WAV, AIFF, FLAC, MP3)
-- Windows build
+- Signed and notarised macOS builds
 
 ## Licence
 
 LinkDrop is free software under the **GNU Affero General Public License v3.0**
 (AGPL-3.0). See [LICENSE](LICENSE).
 
-It is built with [JUCE](https://juce.com). JUCE 8 is dual-licensed under the JUCE licence
-and AGPLv3; LinkDrop uses it under AGPLv3, so the whole plug-in is AGPLv3. If you
-distribute LinkDrop or a modified version, you must make the complete source available
-under the same licence. A closed-source build would need a commercial JUCE licence.
+It is built with [JUCE](https://juce.com). JUCE 8 and later are dual-licensed under the
+JUCE licence and AGPLv3; LinkDrop uses JUCE under AGPLv3, so the whole project is AGPLv3.
+If you distribute LinkDrop or a modified version, you must make the complete source
+available under the same licence. A closed-source build would need a commercial JUCE
+licence.
 
 yt-dlp (Unlicense) and ffmpeg (LGPL/GPL) are separate programs that you install
 yourself. LinkDrop runs them as external processes and does not include them.
