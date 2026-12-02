@@ -1,0 +1,91 @@
+name: macOS build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write # only used to attach zips to a release on version tags
+
+jobs:
+  macos-universal:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Ninja
+        run: brew list ninja >/dev/null 2>&1 || brew install ninja
+
+      - name: Configure (universal arm64 + x86_64)
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DLINKDROP_COPY_PLUGINS=OFF
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Unit tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Check both architectures are present
+        run: |
+          set -e
+          for bin in \
+            "build/LinkDrop_artefacts/Release/AU/LinkDrop.component/Contents/MacOS/LinkDrop" \
+            "build/LinkDrop_artefacts/Release/VST3/LinkDrop.vst3/Contents/MacOS/LinkDrop"; do
+            lipo -info "$bin"
+            lipo "$bin" -verify_arch arm64 x86_64
+          done
+
+      - name: Ad-hoc sign bundles
+        run: |
+          set -e
+          for b in build/LinkDrop_artefacts/Release/AU/LinkDrop.component \
+                   build/LinkDrop_artefacts/Release/VST3/LinkDrop.vst3 \
+                   build/LinkDrop_artefacts/Release/Standalone/LinkDrop.app; do
+            codesign --force --deep --sign - "$b"
+          done
+
+      - name: Validate the Audio Unit (auval)
+        run: |
+          set -e
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R build/LinkDrop_artefacts/Release/AU/LinkDrop.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          # The component registry can take a moment to notice new plug-ins on CI.
+          for i in 1 2 3 4 5; do
+            if auval -a | grep -q "Ldrp Lnkd"; then break; fi
+            sleep 3
+          done
+          auval -strict -v aufx Ldrp Lnkd
+
+      - name: Package
+        run: |
+          set -e
+          mkdir -p dist
+          cd build/LinkDrop_artefacts/Release
+          ditto -c -k --keepParent AU/LinkDrop.component "$GITHUB_WORKSPACE/dist/LinkDrop-AU-macOS-universal.zip"
+          ditto -c -k --keepParent VST3/LinkDrop.vst3 "$GITHUB_WORKSPACE/dist/LinkDrop-VST3-macOS-universal.zip"
+          ditto -c -k --keepParent Standalone/LinkDrop.app "$GITHUB_WORKSPACE/dist/LinkDrop-Standalone-macOS-universal.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LinkDrop-macOS-universal
+          path: dist/*.zip
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
