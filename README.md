@@ -182,8 +182,9 @@ LINKDROP_INTEGRATION_URL="https://upload.wikimedia.org/wikipedia/commons/c/c8/Ex
 To re-render the README screenshots, configure with `-DLINKDROP_BUILD_TOOLS=ON` and run
 `./build/LinkDropSnapshot_artefacts/Release/LinkDropSnapshot docs`. The demo video comes
 from `./build/LinkDropDemoVideo_artefacts/Release/LinkDropDemoVideo docs/linkdrop-demo.mp4`:
-it captures the real editor during a real grab of a CC0 loop and composites it over an
-illustrated DAW.
+it captures the real editor during a real grab of a CC0 loop, composites it over an
+illustrated DAW and scores it with an original soundtrack synthesised in
+`Tools/DemoSoundtrack.h`, so every cut lands on the beat.
 
 Manual host checklist (Logic, Ableton, FL Studio, Reaper): the plug-in loads on mono and
 stereo tracks; audio passes unchanged; the reported latency is 0; typing and the paste
