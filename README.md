@@ -10,7 +10,9 @@ on any track and leave it there.
 
 <p align="center"><img src="docs/screenshot.png" width="440" alt="LinkDrop"></p>
 
-<p align="center"><b><a href="https://kalmai.co/linkdrop">Website &amp; install guide</a></b> · <a href="docs/linkdrop-demo.mp4">Watch the demo</a></p>
+<p align="center"><a href="https://kalmai.co/linkdrop"><img src="https://img.shields.io/badge/Download_LinkDrop-kalmai.co%2Flinkdrop-ff2e88?style=for-the-badge&logo=apple&logoColor=white" alt="Download LinkDrop for Mac and Windows at kalmai.co/linkdrop" height="44"></a></p>
+
+<p align="center"><b><a href="https://kalmai.co/linkdrop">Download for Mac &amp; Windows</a></b> · <a href="https://kalmai.co/linkdrop#install">Install guide</a> · <a href="docs/linkdrop-demo.mp4">Watch the demo</a></p>
 
 > **Only grab audio you have the rights to use.** That means your own uploads, content
 > under a licence that allows it (e.g. Creative Commons or public domain), or material
@@ -72,7 +74,7 @@ install, see yt-dlp's [installation notes](https://github.com/yt-dlp/yt-dlp#inst
 
 ### 2. Install LinkDrop
 
-Download the zips from the latest [release](../../releases) (or the **Actions** tab).
+**[Download LinkDrop from kalmai.co/linkdrop](https://kalmai.co/linkdrop)**. The page picks the right files for your computer. The same zips are also attached to each [GitHub release](../../releases).
 
 **macOS**
 
