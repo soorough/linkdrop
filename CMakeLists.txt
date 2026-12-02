@@ -61,11 +61,17 @@ target_sources(LinkDrop
         Source/GlobalSettings.cpp
         Source/Grabber.cpp
         Source/PluginProcessor.cpp
-        Source/PluginEditor.cpp)
+        Source/PluginEditor.cpp
+        Source/App/LinkDropApp.cpp)
 
 target_include_directories(LinkDrop PRIVATE Source)
 
-target_compile_definitions(LinkDrop PUBLIC ${LINKDROP_COMMON_DEFS})
+target_compile_definitions(LinkDrop
+    PUBLIC
+        ${LINKDROP_COMMON_DEFS}
+        # The Standalone format is the single-window LinkDrop app (Source/App),
+        # not JUCE's default wrapper with audio settings.
+        JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1)
 
 target_link_libraries(LinkDrop
     PRIVATE
